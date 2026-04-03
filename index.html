@@ -1,0 +1,2167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Color Story Builder · Knotts &amp; Co.</title>
+  <meta name="description" content="Upload a room photo, pick your main color and something that catches your eye, and receive a curated five-color story with paint matches." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&family=Tenor+Sans&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f7f5;
+      --ink: #2c3340;
+      --newburg: #475b62;
+      --slate: #557283;
+      --dusk: #7c9bad;
+      --card: #ffffff;
+      --card-border: #e6e8ea;
+      --shadow: rgba(0, 0, 0, 0.06);
+      --shadow-2: rgba(0, 0, 0, 0.04);
+      --radius: 18px;
+    }
+
+    html { color-scheme: light; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Tenor Sans", system-ui, sans-serif;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      line-height: 1.7;
+      min-height: 100vh;
+      padding: clamp(28px, 4vw, 56px) clamp(18px, 4vw, 56px);
+    }
+
+    .page { max-width: 1080px; margin: 0 auto; }
+
+    .masthead {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(28px, 4vw, 48px);
+      flex-wrap: wrap;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .logo-img {
+      width: min(240px, 44vw);
+      max-width: 240px;
+      height: auto;
+      display: block;
+    }
+
+    .logo-fallback {
+      display: none;
+      font-family: "Cormorant Garamond", serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: 1.05rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--newburg);
+    }
+
+    h1 {
+      font-family: "Cormorant Garamond", serif;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+      line-height: 1.22;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--slate);
+      letter-spacing: 0.05em;
+      font-size: 0.95rem;
+      max-width: 520px;
+    }
+
+    .layout {
+      display: grid;
+      gap: clamp(28px, 4vw, 44px);
+    }
+
+    .studio {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 8px var(--shadow-2);
+      padding: clamp(20px, 3vw, 28px);
+    }
+
+    .studio h2 {
+      font-family: "Cormorant Garamond", serif;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 1.05rem;
+      margin-bottom: 16px;
+    }
+
+    .upload-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    input[type="file"] {
+      font: inherit;
+      letter-spacing: 0.06em;
+      max-width: 100%;
+    }
+
+    .drop-zone {
+      border: 1px dashed rgba(71, 91, 98, 0.35);
+      border-radius: 14px;
+      padding: 14px 18px;
+      cursor: pointer;
+      color: var(--slate);
+      font-size: 0.88rem;
+      letter-spacing: 0.08em;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .drop-zone:hover, .drop-zone:focus-visible {
+      border-color: rgba(71, 91, 98, 0.55);
+      background: #f3f5f6;
+      outline: none;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--newburg);
+      background: rgba(163, 184, 194, 0.15);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      min-height: 200px;
+    }
+
+    .canvas-wrap[hidden] { display: none; }
+
+    #storyCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
+
+    .cursor-preview {
+      position: fixed;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 1px rgba(44, 51, 64, 0.25), 0 8px 24px rgba(44, 51, 64, 0.18);
+      pointer-events: none;
+      z-index: 50;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    .cursor-preview.visible { opacity: 1; }
+
+    .hero-pin {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px rgba(44, 51, 64, 0.35), 0 10px 28px rgba(44, 51, 64, 0.2);
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      pointer-events: auto;
+      z-index: 10;
+      display: none;
+    }
+
+    .hero-pin:active { cursor: grabbing; }
+
+    .hero-pin .hero-label {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--card);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(44, 51, 64, 0.12);
+      pointer-events: none;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--slate);
+      letter-spacing: 0.06em;
+      margin-top: 14px;
+      max-width: 640px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 22px;
+    }
+
+    .btn-primary {
+      font-family: inherit;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      padding: 14px 26px;
+      border-radius: 999px;
+      border: 1px solid var(--newburg);
+      background: var(--newburg);
+      color: #f7f7f5;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #3d4f55;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      font-family: inherit;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(44, 51, 64, 0.22);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--newburg);
+      color: var(--newburg);
+    }
+
+    .hero-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .hero-chip .chip-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--slate);
+      margin-right: 6px;
+    }
+
+    .hero-pin.second-pin {
+      z-index: 11;
+    }
+
+    .hero-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      box-shadow: 0 2px 8px var(--shadow-2);
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+    }
+
+    .hero-chip .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(44, 51, 64, 0.15);
+    }
+
+    .error {
+      color: #6b4a3f;
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+
+    .results[hidden] { display: none; }
+
+    .story-lede {
+      font-family: "Cormorant Garamond", serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      color: var(--newburg);
+      line-height: 1.55;
+      margin-bottom: 28px;
+      max-width: 720px;
+    }
+
+    .role-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 720px) {
+      .role-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .role-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      box-shadow: 0 2px 8px var(--shadow-2);
+    }
+
+    @media (max-width: 520px) {
+      .role-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .role-swatch {
+      min-height: 140px;
+      background: var(--role, #ccc);
+    }
+
+    .role-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .role-title {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .role-spec-stack {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .role-export-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .role-paint-name {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.12rem;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      line-height: 1.35;
+      max-width: 22em;
+    }
+
+    .role-name {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .role-story {
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    .role-usage {
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      line-height: 1.55;
+      max-width: 42em;
+    }
+
+    .paint-block {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--card-border);
+      width: 100%;
+    }
+
+    .paint-spec-line {
+      font-family: "Tenor Sans", system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+      color: var(--slate);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0 4px;
+      max-width: 100%;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .paint-spec-line:hover,
+    .paint-spec-line:focus-visible {
+      color: var(--newburg);
+      outline: none;
+    }
+
+    .paint-lines {
+      display: block;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+    }
+
+    .paint-lines button {
+      font: inherit;
+      text-align: center;
+      background: none;
+      border: none;
+      color: var(--newburg);
+      cursor: pointer;
+      padding: 2px 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: normal;
+      max-width: 100%;
+    }
+
+    .paint-lines button:hover {
+      color: var(--ink);
+    }
+
+    .footnote {
+      margin-top: 32px;
+      font-size: 0.82rem;
+      color: var(--slate);
+      letter-spacing: 0.05em;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div class="brand-lockup" aria-label="Knotts &amp; Co.">
+        <picture>
+          <source srcset="Logos/logo-horizontal-primary-navy.png" type="image/png" />
+          <img
+            class="logo-img"
+            src="Logos/logo-horizontal-primary-navy.png"
+            alt="Knotts &amp; Co."
+            onerror="this.style.display='none'; this.closest('.brand-lockup').querySelector('.logo-fallback').style.display='block';"
+          />
+        </picture>
+        <div class="logo-fallback">Knotts &amp; Co.</div>
+      </div>
+      <div>
+        <h1>Color Story Builder</h1>
+        <p class="subtitle">Upload a photo that inspires you with its color. Use the select tool to choose your favorite color, then pick an accent you’re drawn to. We’ll build the rest from there.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="studio" aria-label="Choose your anchor and second color">
+        <h2>Your inspiration</h2>
+        <div class="upload-row">
+          <input id="imageInput" type="file" accept="image/*" aria-label="Upload room image" />
+          <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Drop an image here">Drop an image here</div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap" hidden>
+          <canvas id="storyCanvas" aria-label="Room image: click for your main color, then a second note. Hover to preview."></canvas>
+          <div class="hero-pin" id="anchorPin" aria-label="Anchor color, drag to adjust">
+            <span class="hero-label">Anchor</span>
+          </div>
+          <div class="hero-pin second-pin" id="secondPin" aria-label="Second note, drag to adjust" style="display: none">
+            <span class="hero-label">Second</span>
+          </div>
+        </div>
+        <div class="cursor-preview" id="cursorPreview" aria-hidden="true"></div>
+
+        <p class="hint" id="stepHint">Start by uploading a photograph. Move your cursor over the image to preview color.</p>
+
+        <div class="actions">
+          <button type="button" class="btn-primary" id="buildBtn" disabled>Build My Color Story</button>
+          <button type="button" class="btn-ghost" id="resetBtn" hidden>Clear image</button>
+          <div class="hero-chip-row" id="heroChipRow" hidden>
+            <div class="hero-chip" id="anchorChip">
+              <span class="dot" id="anchorChipDot"></span>
+              <span class="chip-label">Anchor</span>
+              <span id="anchorHexDisplay">—</span>
+            </div>
+            <div class="hero-chip" id="secondChip" hidden>
+              <span class="dot" id="secondChipDot"></span>
+              <span class="chip-label">Second</span>
+              <span id="secondHexDisplay">—</span>
+            </div>
+          </div>
+        </div>
+        <p class="error" id="errorEl" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="results" id="results" hidden aria-label="Your color story">
+        <p class="story-lede" id="storyLede"></p>
+        <p class="hint" id="classificationLine" style="margin-bottom:20px;"></p>
+        <div class="role-grid" id="roleGrid"></div>
+        <div class="actions">
+          <button type="button" class="btn-primary" id="downloadBtn">Download palette card</button>
+        </div>
+        <p class="footnote">Light changes everything. Try samples in your space before you decide.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    function clamp(n, min, max) {
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function normalizeHex(input) {
+      if (typeof input !== "string") return null;
+      let v = input.trim().toUpperCase();
+      if (!v.startsWith("#")) v = "#" + v;
+      v = v.replace(/[^#0-9A-F]/g, "");
+      if (/^#[0-9A-F]{3}$/.test(v)) {
+        const r = v[1], g = v[2], b = v[3];
+        return "#" + r + r + g + g + b + b;
+      }
+      if (/^#[0-9A-F]{6}$/.test(v)) return v;
+      return null;
+    }
+
+    function hexToRgb(hex) {
+      const v = normalizeHex(hex);
+      if (!v) return null;
+      const n = parseInt(v.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      const to2 = (x) => x.toString(16).padStart(2, "0").toUpperCase();
+      return "#" + to2(clamp(Math.round(r), 0, 255)) + to2(clamp(Math.round(g), 0, 255)) + to2(clamp(Math.round(b), 0, 255));
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      const l = (max + min) / 2;
+      const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+      if (d !== 0) {
+        switch (max) {
+          case r: h = ((g - b) / d) % 6; break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h = Math.round(h * 60);
+        if (h < 0) h += 360;
+      }
+      return { h, s: s * 100, l: l * 100 };
+    }
+
+    function hslToRgb(h, s, l) {
+      s /= 100; l /= 100;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (0 <= h && h < 60) { r1 = c; g1 = x; b1 = 0; }
+      else if (60 <= h && h < 120) { r1 = x; g1 = c; b1 = 0; }
+      else if (120 <= h && h < 180) { r1 = 0; g1 = c; b1 = x; }
+      else if (180 <= h && h < 240) { r1 = 0; g1 = x; b1 = c; }
+      else if (240 <= h && h < 300) { r1 = x; g1 = 0; b1 = c; }
+      else { r1 = c; g1 = 0; b1 = x; }
+      return { r: (r1 + m) * 255, g: (g1 + m) * 255, b: (b1 + m) * 255 };
+    }
+
+    function shiftHue(h, deg) {
+      return (h + deg + 360) % 360;
+    }
+
+    function srgbToLinear(c) {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    function rgbToLab(r, g, b) {
+      const rl = srgbToLinear(r), gl = srgbToLinear(g), bl = srgbToLinear(b);
+      const x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+      const y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750) / 1.00000;
+      const z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+      const f = (t) => (t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116));
+      const fx = f(x), fy = f(y), fz = f(z);
+      return { L: (116 * fy) - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
+    }
+
+    function hexToLab(hex) {
+      const rgb = hexToRgb(hex);
+      return rgb ? rgbToLab(rgb.r, rgb.g, rgb.b) : null;
+    }
+
+    function labDistance(l1, l2) {
+      const dL = l1.L - l2.L, da = l1.a - l2.a, db = l1.b - l2.b;
+      return Math.sqrt(dL * dL + da * da + db * db);
+    }
+
+    /** Benjamin Moore: full official color names + numbers (not abbreviated colornerd names). */
+    const BENJAMIN_MOORE_CATALOG_URL =
+      "https://raw.githubusercontent.com/wesbos/benjamin-moore-css/master/colors.json";
+
+    const PAINT_BOOKS = {
+      bm: {
+        name: "Benjamin Moore",
+        url: BENJAMIN_MOORE_CATALOG_URL
+      },
+      sw: {
+        name: "Sherwin-Williams",
+        url: "https://raw.githubusercontent.com/jpederson/colornerd/master/json/sherwin-williams.json"
+      },
+      fb: {
+        name: "Farrow & Ball",
+        url: "https://raw.githubusercontent.com/jpederson/colornerd/master/json/farrow-ball.json"
+      }
+    };
+
+    const paintCache = new Map();
+
+    function normalizePaintHex(v) {
+      if (typeof v !== "string") return null;
+      const trimmed = v.trim();
+      const withHash = trimmed.startsWith("#") ? trimmed : ("#" + trimmed.replace(/^0x/i, ""));
+      return normalizeHex(withHash);
+    }
+
+    function catalogOfficialCode(brandKey, rawLabel) {
+      const label = rawLabel != null && rawLabel !== "" ? String(rawLabel).trim() : "";
+      if (!label || label === "0") return "";
+      if (brandKey === "sw") {
+        if (/^\d{4}$/.test(label)) return `SW ${label}`;
+        return label;
+      }
+      if (brandKey === "fb") {
+        if (/^\d+$/.test(label)) return `No. ${label}`;
+        return label;
+      }
+      return label;
+    }
+
+    async function loadPaintBook(key) {
+      if (paintCache.has(key)) return paintCache.get(key);
+      const meta = PAINT_BOOKS[key];
+      if (!meta) {
+        const empty = Promise.resolve([]);
+        paintCache.set(key, empty);
+        return empty;
+      }
+
+      const promise = (async () => {
+        if (key === "bm") {
+          const res = await fetch(BENJAMIN_MOORE_CATALOG_URL, { cache: "force-cache" });
+          if (!res.ok) throw new Error("Benjamin Moore catalog fetch failed");
+          const data = await res.json();
+          if (!Array.isArray(data)) return [];
+          return data
+            .map((c) => {
+              const hex = normalizePaintHex(c.hex);
+              const officialName = typeof c.name === "string" ? c.name.trim() : "";
+              const officialCode = c.number != null ? String(c.number).trim() : "";
+              if (!hex || !officialName) return null;
+              const lab = hexToLab(hex);
+              return lab
+                ? {
+                    brandKey: "bm",
+                    brand: meta.name,
+                    officialName,
+                    officialCode,
+                    hex,
+                    lab
+                  }
+                : null;
+            })
+            .filter(Boolean);
+        }
+
+        const res = await fetch(meta.url, { cache: "force-cache" });
+        if (!res.ok) throw new Error("paint book fetch failed");
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : [];
+        return list
+          .map((c) => {
+            const hex = normalizePaintHex(c.hex);
+            if (!hex) return null;
+            const officialName = typeof c.name === "string" ? c.name.trim() : "";
+            if (!officialName) return null;
+            const rawLabel = c.label;
+            const officialCode =
+              rawLabel !== undefined && rawLabel !== null && rawLabel !== ""
+                ? catalogOfficialCode(key, rawLabel)
+                : "";
+            const lab = hexToLab(hex);
+            return lab
+              ? {
+                  brandKey: key,
+                  brand: meta.name,
+                  officialName,
+                  officialCode,
+                  hex,
+                  lab
+                }
+              : null;
+          })
+          .filter(Boolean);
+      })();
+
+      paintCache.set(key, promise);
+      return promise;
+    }
+
+    function labChroma(lab) {
+      return Math.sqrt(lab.a * lab.a + lab.b * lab.b);
+    }
+
+    /** Lower is better. Undertone (a,b) first, then value, then chroma; penalize matches much more saturated than target. */
+    function paintMatchScore(targetLab, candLab) {
+      const da = targetLab.a - candLab.a;
+      const db = targetLab.b - candLab.b;
+      const dL = Math.abs(targetLab.L - candLab.L);
+      const undertone = Math.sqrt(da * da + db * db);
+      const c0 = labChroma(targetLab);
+      const c1 = labChroma(candLab);
+      const chromaDiff = Math.abs(c0 - c1);
+      let score = undertone * 4 + dL * 2 + chromaDiff * 1.35;
+      if (c1 > c0 + 14) {
+        score += (c1 - c0 - 14) * 0.85;
+      }
+      return score;
+    }
+
+    /** Best match among catalog rows that include brand, official name, and paint code. */
+    function findBestPaintInBookComplete(targetHex, bookEntries) {
+      const targetLab = hexToLab(targetHex);
+      if (!targetLab || !bookEntries.length) return null;
+      let best = null;
+      let bestS = Infinity;
+      for (const entry of bookEntries) {
+        if (!validatePaintCatalogEntryComplete(entry)) continue;
+        const s = paintMatchScore(targetLab, entry.lab);
+        if (s < bestS) {
+          bestS = s;
+          best = entry;
+        }
+      }
+      return best;
+    }
+
+    function validatePaintCatalogEntry(entry) {
+      if (!entry || !entry.lab) return false;
+      if (!entry.brand || typeof entry.brand !== "string" || !entry.brand.trim()) return false;
+      if (!entry.officialName || typeof entry.officialName !== "string" || !entry.officialName.trim()) return false;
+      return true;
+    }
+
+    function validatePaintCatalogEntryComplete(entry) {
+      if (!validatePaintCatalogEntry(entry)) return false;
+      const code = entry.officialCode != null ? String(entry.officialCode).trim() : "";
+      return code.length > 0;
+    }
+
+    /** Brand · official name · code — all three from the catalog record, unchanged. */
+    function formatPaintSpecificationLine(entry) {
+      if (!validatePaintCatalogEntryComplete(entry)) return "";
+      const brand = entry.brand.trim();
+      const name = entry.officialName.trim();
+      const code = String(entry.officialCode).trim();
+      return `${brand} · ${name} · ${code}`;
+    }
+
+    function pickSingleBestPaintComplete(targetHex, books) {
+      const candidates = [
+        findBestPaintInBookComplete(targetHex, books.bm),
+        findBestPaintInBookComplete(targetHex, books.sw),
+        findBestPaintInBookComplete(targetHex, books.fb)
+      ].filter(Boolean);
+      if (!candidates.length) return null;
+      const targetLab = hexToLab(targetHex);
+      if (!targetLab) return candidates[0];
+      let best = candidates[0];
+      let bestS = paintMatchScore(targetLab, best.lab);
+      for (let i = 1; i < candidates.length; i++) {
+        const s = paintMatchScore(targetLab, candidates[i].lab);
+        if (s < bestS) {
+          bestS = s;
+          best = candidates[i];
+        }
+      }
+      return best;
+    }
+
+    const paintMatchCache = new Map();
+    const PAINT_CACHE_MAX = 48;
+
+    function pickSingleBestPaintCached(targetHex, books) {
+      const key = normalizeHex(targetHex);
+      if (!key) return null;
+      if (paintMatchCache.has(key)) return paintMatchCache.get(key);
+      const result = pickSingleBestPaintComplete(targetHex, books);
+      if (paintMatchCache.size >= PAINT_CACHE_MAX) {
+        const firstKey = paintMatchCache.keys().next().value;
+        paintMatchCache.delete(firstKey);
+      }
+      paintMatchCache.set(key, result);
+      return result;
+    }
+
+    function clearPaintMatchCache() {
+      paintMatchCache.clear();
+    }
+
+    function hslToHex(h, s, l) {
+      const o = hslToRgb(h, clamp(s, 0, 100), clamp(l, 0, 100));
+      return rgbToHex(o.r, o.g, o.b);
+    }
+
+    function hueFamily(h) {
+      if (h >= 15 && h < 45) return "amber";
+      if (h >= 45 && h < 75) return "gold";
+      if (h >= 75 && h < 150) return "green";
+      if (h >= 150 && h < 210) return "teal";
+      if (h >= 210 && h < 270) return "blue";
+      if (h >= 270 && h < 330) return "violet";
+      if (h >= 330 || h < 15) return "rose";
+      return "neutral";
+    }
+
+    function mixRgbHex(hexA, hexB, t) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      if (!a || !b) return hexA;
+      const tt = clamp(t, 0, 1);
+      return rgbToHex(
+        a.r + (b.r - a.r) * tt,
+        a.g + (b.g - a.g) * tt,
+        a.b + (b.b - a.b) * tt
+      );
+    }
+
+    function hexHslS(hex) {
+      const rgb = hexToRgb(hex);
+      if (!rgb) return 0;
+      return rgbToHsl(rgb.r, rgb.g, rgb.b).s;
+    }
+
+    function hexHslL(hex) {
+      const rgb = hexToRgb(hex);
+      if (!rgb) return 50;
+      return rgbToHsl(rgb.r, rgb.g, rgb.b).l;
+    }
+
+    function lerpHue(h0, h1, t) {
+      let d = h1 - h0;
+      d = ((d + 540) % 360) - 180;
+      return (h0 + d * t + 360) % 360;
+    }
+
+    function anchorStyleDescriptor(hsl, anchorHexForLab) {
+      const h = hsl.h, s = hsl.s, l = hsl.l;
+      const lab = hexToLab(anchorHexForLab);
+      let tempKey = "soft";
+      if (lab) {
+        if (lab.a > 3.5) tempKey = "warm";
+        else if (lab.a < -3) tempKey = "cool";
+        else if ((h >= 12 && h <= 105) || h >= 325) tempKey = "warm";
+        else if (h >= 115 && h <= 275) tempKey = "cool";
+      }
+      const w1 = tempKey === "warm" ? "Warm" : tempKey === "cool" ? "Cool" : "Soft";
+      const w2 = s < 26 ? "softened" : s > 50 ? "lively" : "quiet";
+      const w3 = l > 62 ? "light" : l < 38 ? "deep" : "settled";
+      return `${w1} · ${w2} · ${w3}`;
+    }
+
+    function classifyAnchor(hsl, anchorHexForLab) {
+      const h = hsl.h, s = hsl.s, l = hsl.l;
+      const lab = hexToLab(anchorHexForLab);
+      let temp = "balanced";
+      if (lab) {
+        if (lab.a > 3.5) temp = "warm";
+        else if (lab.a < -3) temp = "cool";
+        else if ((h >= 12 && h <= 105) || h >= 325) temp = "warm";
+        else if (h >= 115 && h <= 275) temp = "cool";
+        else temp = "balanced";
+      }
+      let sat = "medium";
+      if (s < 26) sat = "muted";
+      else if (s > 50) sat = "vivid";
+
+      let value = "medium";
+      if (l > 62) value = "light";
+      else if (l < 38) value = "dark";
+
+      return {
+        temp,
+        sat,
+        value,
+        styleLabel: anchorStyleDescriptor(hsl, anchorHexForLab)
+      };
+    }
+
+    function countSimilarPairs(hexes, threshold) {
+      let n = 0;
+      for (let i = 0; i < hexes.length; i++) {
+        for (let j = i + 1; j < hexes.length; j++) {
+          const a = hexToLab(hexes[i]);
+          const b = hexToLab(hexes[j]);
+          if (a && b && labDistance(a, b) < threshold) n++;
+        }
+      }
+      return n;
+    }
+
+    function circularHueDist(h0, h1) {
+      let d = Math.abs(h0 - h1) % 360;
+      if (d > 180) d = 360 - d;
+      return d;
+    }
+
+    function hexHsl(hex) {
+      const rgb = hexToRgb(hex);
+      return rgb ? rgbToHsl(rgb.r, rgb.g, rgb.b) : null;
+    }
+
+    function labChromaLab(lab) {
+      if (!lab) return 0;
+      return Math.sqrt(lab.a * lab.a + lab.b * lab.b);
+    }
+
+    /** Two user colors + generated roles: cohesive, anchor-led, neutral bridges both. */
+    function palettePassesTwoColorQuality(p, anchorHsl) {
+      const { anchor, second, complement, neutral, trim } = p;
+      const all = [anchor, second, complement, neutral, trim];
+      const hh = anchorHsl.h;
+      const hs = anchorHsl.s;
+      const hl = anchorHsl.l;
+
+      const anchorLab = hexToLab(anchor);
+      const secondLab = hexToLab(second);
+      const compLab = hexToLab(complement);
+      const neutLab = hexToLab(neutral);
+
+      const compHsl = hexHsl(complement);
+      const secHsl = hexHsl(second);
+      const neutHsl = hexHsl(neutral);
+      if (!compHsl || !secHsl || !neutHsl || !anchorLab) return false;
+
+      const trimL = hexHslL(trim);
+      const maxOtherL = Math.max(
+        hexHslL(anchor),
+        hexHslL(second),
+        hexHslL(complement),
+        hexHslL(neutral)
+      );
+      if (trimL <= maxOtherL + 1.2) return false;
+
+      const dAS = anchorLab && secondLab ? labDistance(anchorLab, secondLab) : 0;
+      if (dAS < 7) return false;
+      if (dAS > 48) return false;
+
+      if (secHsl.s > hs + 22 && Math.abs(secHsl.l - hl) < 12) return false;
+
+      const compHueD = circularHueDist(compHsl.h, hh);
+      if (compHueD > (compHsl.s > 30 ? 30 : 40)) return false;
+
+      let compDims = 0;
+      if (Math.abs(compHsl.l - hl) >= 8) compDims++;
+      if (anchorLab && compLab && Math.abs(anchorLab.a - compLab.a) >= 3) compDims++;
+      if (compHsl.l <= hl - 6) compDims++;
+      else if (compHsl.l < hl - 2 && compHsl.s <= hs - 4) compDims++;
+      if (compDims < 2) return false;
+
+      if (compLab && neutLab && labDistance(compLab, neutLab) < 9) return false;
+
+      const secHueD = circularHueDist(secHsl.h, hh);
+      if (secHueD > 38) return false;
+
+      if (anchorLab && secondLab && labDistance(anchorLab, secondLab) < 9) return false;
+
+      if (secHsl.l < compHsl.l - 5 && secHsl.s <= compHsl.s + 2) return false;
+
+      if (neutHsl.s > hs + 3) return false;
+      if (
+        labChromaLab(anchorLab) > 8 &&
+        anchorLab &&
+        neutLab &&
+        labChromaLab(neutLab) >= labChromaLab(anchorLab) - 0.5 &&
+        Math.abs(neutHsl.l - hl) < 7
+      ) {
+        return false;
+      }
+      if (anchorLab && neutLab && labDistance(anchorLab, neutLab) < 9) return false;
+      if (secondLab && neutLab && labDistance(secondLab, neutLab) < 9) return false;
+
+      if (anchorLab && secondLab && neutLab) {
+        const dAN = labDistance(anchorLab, neutLab);
+        const dSN = labDistance(secondLab, neutLab);
+        if (dAN + dSN > dAS * 1.28) return false;
+      }
+
+      function visualZoneKey(hex) {
+        const x = hexHsl(hex);
+        if (!x) return "";
+        return `${Math.floor(x.l / 8)}_${Math.floor(x.h / 36)}`;
+      }
+      const zoneCounts = {};
+      for (const c of [anchor, second, complement, neutral]) {
+        const k = visualZoneKey(c);
+        zoneCounts[k] = (zoneCounts[k] || 0) + 1;
+      }
+      if (Object.values(zoneCounts).some((n) => n > 2)) return false;
+
+      const ls = all.map(hexHslL);
+      const ss = all.map(hexHslS);
+      if (Math.max(...ls) - Math.min(...ls) < 10 && Math.max(...ss) - Math.min(...ss) < 7) return false;
+
+      if (hs >= 10 && anchorLab && compLab) {
+        const uH = Math.atan2(anchorLab.b, anchorLab.a);
+        const uC = Math.atan2(compLab.b, compLab.a);
+        let ud = Math.abs(uH - uC);
+        if (ud > Math.PI) ud = 2 * Math.PI - ud;
+        if (ud > 0.98) return false;
+      }
+
+      if (countSimilarPairs(all, 8.2) > 3) return false;
+
+      return true;
+    }
+
+    /**
+     * Targeted nudge: complement, second note softness, neutral bridge, trim. No full regen.
+     */
+    function refinePaletteRoles(palette, anchorHsl, cls, stage) {
+      const anchor = palette.anchor;
+      const second = palette.second;
+      const warm = cls.temp === "warm";
+      const mult = stage === 1 ? 1 : 1.55;
+      let complement = palette.complement;
+      let neutral = palette.neutral;
+      let trim = palette.trim;
+      let secondOut = second;
+
+      const compRgb = hexToRgb(complement);
+      if (compRgb) {
+        const c = rgbToHsl(compRgb.r, compRgb.g, compRgb.b);
+        const compL = clamp(c.l - 4 * mult, 18, 54);
+        const compS = clamp(c.s - 1.2 * mult, 10, 50);
+        complement = hslToHex(c.h, compS, compL);
+        complement = mixRgbHex(complement, anchor, 0.2);
+        complement = mixRgbHex(complement, secondOut, 0.06);
+        complement = mixRgbHex(complement, warm ? "#5a4d42" : "#3d4950", 0.045 * mult);
+      }
+
+      const secRgb = hexToRgb(secondOut);
+      if (secRgb) {
+        const a = rgbToHsl(secRgb.r, secRgb.g, secRgb.b);
+        const s2 = clamp(a.s - 1.5 * mult, 5, 62);
+        const l2 = clamp(a.l + 2 * mult, 28, 86);
+        secondOut = hslToHex(a.h, s2, l2);
+        secondOut = mixRgbHex(secondOut, anchor, 0.08 * mult);
+      }
+
+      const neuRgb = hexToRgb(neutral);
+      if (neuRgb) {
+        const n = rgbToHsl(neuRgb.r, neuRgb.g, neuRgb.b);
+        const neutS = clamp(n.s - 2.5 * mult, 3, 22);
+        neutral = hslToHex(n.h, neutS, n.l);
+        neutral = mixRgbHex(mixRgbHex(mixRgbHex(neutral, anchor, 0.12), secondOut, 0.12), complement, 0.18);
+        neutral = mixRgbHex(neutral, "#d2cec6", 0.06 * mult);
+      }
+
+      const maxOther = Math.max(hexHslL(anchor), hexHslL(secondOut), hexHslL(complement), hexHslL(neutral));
+      const trRgb = hexToRgb(trim);
+      if (trRgb) {
+        const t = rgbToHsl(trRgb.r, trRgb.g, trRgb.b);
+        trim = hslToHex(t.h, clamp(t.s - 0.35 * mult, 2, 10), Math.min(99, maxOther + 11 + stage));
+      }
+      trim = mixRgbHex(mixRgbHex(trim, anchor, 0.07), secondOut, 0.07);
+      trim = mixRgbHex(trim, neutral, 0.09);
+      const tr2 = hexToRgb(trim);
+      if (tr2) {
+        const th = rgbToHsl(tr2.r, tr2.g, tr2.b);
+        if (th.l <= maxOther + 1.5) {
+          trim = hslToHex(th.h, th.s, Math.min(99, maxOther + 12));
+        }
+      }
+
+      return { anchor, second: secondOut, complement, neutral, trim };
+    }
+
+    function softenSecondNote(anchorHex, secondHex, anchorHsl) {
+      let sec = normalizeHex(secondHex);
+      const aLab = hexToLab(anchorHex);
+      const sLab0 = hexToLab(sec);
+      if (!aLab || !sLab0) return sec;
+      const hl = anchorHsl.l;
+      const hs = anchorHsl.s;
+      const rgb = hexToRgb(sec);
+      if (!rgb) return sec;
+      const o = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      let ss = o.s;
+      let ll = o.l;
+      if (ss > hs + 20 && Math.abs(ll - hl) < 14) ss = clamp(ss - 9, 4, 88);
+      sec = hslToHex(o.h, ss, ll);
+      const sLab = hexToLab(sec);
+      if (sLab && labChromaLab(sLab) > labChromaLab(aLab) + 14) {
+        sec = normalizeHex(mixRgbHex(sec, anchorHex, 0.1));
+      }
+      return sec;
+    }
+
+    /** One full generate from anchor + second inputs; refinements only adjust roles. */
+    function buildRefinedPalette(anchorHsl, anchorHex, secondHsl, secondHexRaw, cls) {
+      const h = anchorHsl.h;
+      const s = anchorHsl.s;
+      const l = anchorHsl.l;
+      const anchor = normalizeHex(anchorHex);
+      const secondNote = softenSecondNote(anchor, secondHexRaw, anchorHsl);
+      const secRgb = hexToRgb(secondNote);
+      const sh = secRgb ? rgbToHsl(secRgb.r, secRgb.g, secRgb.b) : secondHsl;
+      const warm = cls.temp === "warm";
+      const cool = cls.temp === "cool";
+      const mutedHero = cls.sat === "muted";
+      const vividHero = cls.sat === "vivid";
+
+      function generateInitial() {
+        const p = 0;
+        const t = 0;
+        const earthNudge = warm ? 12 + p * 1.35 : cool ? -11 - p * 1.25 : 6 + p * 0.65;
+        let compH = lerpHue(h, shiftHue(h, earthNudge), 0.5);
+        compH = lerpHue(compH, sh.h, 0.14);
+        compH = lerpHue(compH, h, 0.28);
+
+        let compS = clamp(s * (0.35 + t) + 6, 12, Math.min(44, vividHero ? 48 : 40));
+        if (mutedHero) compS = clamp(s * 0.44 + 8, 12, 34);
+        let compL =
+          l < 48
+            ? clamp(l - 14 - p * 1.15, 20, 50)
+            : clamp(l - 9 - p * 1.0, 24, 52);
+        let complement = hslToHex(compH, compS, compL);
+        complement = mixRgbHex(complement, anchor, 0.22);
+        complement = mixRgbHex(complement, secondNote, 0.08);
+        complement = mixRgbHex(complement, warm ? "#655848" : "#4d5c64", 0.055);
+
+        const bridgeH = lerpHue(h, sh.h, 0.52);
+        let neutS = clamp(3.5 + (s + sh.s) * 0.19, 4, Math.min(17, Math.max(4, (s + sh.s) * 0.32)));
+        let neutL = clamp((l + sh.l) / 2 + 5 + (compL - 42) * 0.06, 46, 76);
+        let neutral = hslToHex(bridgeH, neutS, neutL);
+        neutral = mixRgbHex(mixRgbHex(mixRgbHex(neutral, anchor, 0.19), secondNote, 0.19), complement, 0.14);
+        neutral = mixRgbHex(neutral, "#c8c4bc", 0.08);
+
+        const maxOther = Math.max(hexHslL(anchor), hexHslL(secondNote), hexHslL(complement), hexHslL(neutral));
+        const trimHue = lerpHue(h, sh.h, 0.38);
+        let trimL = clamp(maxOther + 13 + p * 0.62, 93, 98.6);
+        let trimS = clamp(2.5 + (s + sh.s) * 0.028, 2.3, 10);
+        let trim = hslToHex(trimHue, trimS, trimL);
+        trim = mixRgbHex(mixRgbHex(trim, anchor, 0.06), secondNote, 0.06);
+        trim = mixRgbHex(trim, neutral, 0.11);
+
+        const tr = hexToRgb(trim);
+        if (tr) {
+          const th = rgbToHsl(tr.r, tr.g, tr.b);
+          if (th.l <= maxOther + 2) {
+            trim = hslToHex(th.h, th.s, Math.min(98.8, maxOther + 10));
+          }
+        }
+
+        return { anchor, second: secondNote, complement, neutral, trim };
+      }
+
+      let out = generateInitial();
+      if (!palettePassesTwoColorQuality(out, anchorHsl)) {
+        out = refinePaletteRoles(out, anchorHsl, cls, 1);
+      }
+      if (!palettePassesTwoColorQuality(out, anchorHsl)) {
+        out = refinePaletteRoles(out, anchorHsl, cls, 2);
+      }
+
+      const anchorLab = hexToLab(anchor);
+      const secLab2 = hexToLab(out.second);
+      if (anchorLab && secLab2 && labDistance(anchorLab, secLab2) < 10) {
+        const sr = hexToRgb(out.second);
+        if (sr) {
+          const sh2 = rgbToHsl(sr.r, sr.g, sr.b);
+          out.second = hslToHex(
+            sh2.h,
+            clamp(sh2.s - 6, 4, 70),
+            clamp(sh2.l + (sh2.l < l ? 8 : -4), 28, 88)
+          );
+        }
+      }
+
+      const trimLFinal = hexHslL(out.trim);
+      const mo = Math.max(
+        hexHslL(out.anchor),
+        hexHslL(out.second),
+        hexHslL(out.complement),
+        hexHslL(out.neutral)
+      );
+      if (trimLFinal <= mo + 1) {
+        const tr = hexToRgb(out.trim);
+        if (tr) {
+          const th = rgbToHsl(tr.r, tr.g, tr.b);
+          out.trim = hslToHex(th.h, th.s, Math.min(99, mo + 11));
+        }
+      }
+
+      return out;
+    }
+
+    const EXPORT_BOARD_ROLES = {
+      anchor: "ANCHOR",
+      second: "SECOND NOTE",
+      complement: "COMPLEMENT",
+      neutral: "GROUNDING NEUTRAL",
+      trim: "TRIM"
+    };
+
+    const USAGE_GUIDANCE_LINES = {
+      anchor: [
+        "Easy on walls. Holds the room without trying too hard.",
+        "A steady wall color. Quiet, but it carries.",
+        "Works well on walls or cabinetry. Nothing fussy."
+      ],
+      second: [
+        "A supporting note—in trim, textiles, or a smaller wall.",
+        "Brings interest without competing with your main color.",
+        "Use where you want a second glance, not a second star."
+      ],
+      complement: [
+        "Nice on built-ins or an island. Adds a little depth.",
+        "A good counterpoint for millwork or cabinetry.",
+        "Brings in contrast without splitting the room."
+      ],
+      neutral: [
+        "A soft backdrop that lets everything else breathe.",
+        "Good for adjoining spaces. Keeps things connected.",
+        "Quiet enough to carry the background."
+      ],
+      trim: [
+        "Clean on trim and ceilings. Keeps it light.",
+        "A soft finish for trim without going stark.",
+        "Lightens the room without feeling sharp."
+      ]
+    };
+
+    function usageGuidanceVariantIndex(family, roleKey) {
+      let h = 0;
+      for (let i = 0; i < family.length; i++) {
+        h = (h + family.charCodeAt(i) * (i + 3)) % 1009;
+      }
+      const ord = { anchor: 2, second: 4, complement: 5, neutral: 11, trim: 13 };
+      const lines = USAGE_GUIDANCE_LINES[roleKey] || USAGE_GUIDANCE_LINES.anchor;
+      return (h + (ord[roleKey] || 0) * 31) % lines.length;
+    }
+
+    function usageGuidanceLine(roleKey, family) {
+      const lines = USAGE_GUIDANCE_LINES[roleKey] || USAGE_GUIDANCE_LINES.anchor;
+      return lines[usageGuidanceVariantIndex(family, roleKey)];
+    }
+
+    const STORY_LEDE_COPY = "You chose two colors. We built the rest around them.";
+
+    const imageInput = document.getElementById("imageInput");
+    const dropZone = document.getElementById("dropZone");
+    const canvasWrap = document.getElementById("canvasWrap");
+    const storyCanvas = document.getElementById("storyCanvas");
+    const ctx = storyCanvas.getContext("2d", { willReadFrequently: true });
+    const cursorPreview = document.getElementById("cursorPreview");
+    const anchorPin = document.getElementById("anchorPin");
+    const secondPin = document.getElementById("secondPin");
+    const stepHint = document.getElementById("stepHint");
+    const buildBtn = document.getElementById("buildBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const heroChipRow = document.getElementById("heroChipRow");
+    const anchorChipDot = document.getElementById("anchorChipDot");
+    const secondChipDot = document.getElementById("secondChipDot");
+    const anchorHexDisplay = document.getElementById("anchorHexDisplay");
+    const secondHexDisplay = document.getElementById("secondHexDisplay");
+    const secondChip = document.getElementById("secondChip");
+    const errorEl = document.getElementById("errorEl");
+    const results = document.getElementById("results");
+    const storyLede = document.getElementById("storyLede");
+    const classificationLine = document.getElementById("classificationLine");
+    const roleGrid = document.getElementById("roleGrid");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    let imgW = 0, imgH = 0;
+    let anchorLocked = false;
+    let secondLocked = false;
+    let anchorHex = null;
+    let secondHex = null;
+    let anchorNormX = 0.5;
+    let anchorNormY = 0.5;
+    let secondNormX = 0.55;
+    let secondNormY = 0.45;
+    let dragging = false;
+    let dragTarget = null;
+    let paintBooksLoaded = null;
+
+    function showError(msg) {
+      errorEl.textContent = msg || "";
+    }
+
+    function clearError() {
+      errorEl.textContent = "";
+    }
+
+    function samplePixel(nx, ny) {
+      const x = clamp(Math.floor(nx * imgW), 0, imgW - 1);
+      const y = clamp(Math.floor(ny * imgH), 0, imgH - 1);
+      const d = ctx.getImageData(x, y, 1, 1).data;
+      return rgbToHex(d[0], d[1], d[2]);
+    }
+
+    function setAnchorFromNorm(nx, ny) {
+      anchorNormX = clamp(nx, 0, 1);
+      anchorNormY = clamp(ny, 0, 1);
+      const hex = samplePixel(anchorNormX, anchorNormY);
+      const hsl = rgbToHsl(...Object.values(hexToRgb(hex)));
+      if (hsl.s < 3 && hsl.l > 92) {
+        showError("That spot reads very close to white. Try an area with a little more color.");
+        return false;
+      }
+      if (hsl.s < 2.5 && hsl.l < 10) {
+        showError("That spot is very near black. Nudge toward a color with a bit more hue.");
+        return false;
+      }
+      clearError();
+      anchorHex = normalizeHex(hex);
+      anchorChipDot.style.background = anchorHex;
+      anchorHexDisplay.textContent = anchorHex;
+      anchorPin.style.background = anchorHex;
+      positionAnchorPin();
+      return true;
+    }
+
+    function setSecondFromNorm(nx, ny) {
+      secondNormX = clamp(nx, 0, 1);
+      secondNormY = clamp(ny, 0, 1);
+      const hex = samplePixel(secondNormX, secondNormY);
+      const hsl = rgbToHsl(...Object.values(hexToRgb(hex)));
+      if (hsl.s < 3 && hsl.l > 92) {
+        showError("That spot reads very close to white. Try an area with a little more color.");
+        return false;
+      }
+      if (hsl.s < 2.5 && hsl.l < 10) {
+        showError("That spot is very near black. Nudge toward a color with a bit more hue.");
+        return false;
+      }
+      const norm = normalizeHex(hex);
+      const aLab = hexToLab(anchorHex);
+      const bLab = hexToLab(norm);
+      if (aLab && bLab && labDistance(aLab, bLab) < 6) {
+        showError("Choose a spot that reads a little different from your main color.");
+        return false;
+      }
+      clearError();
+      secondHex = norm;
+      secondChipDot.style.background = secondHex;
+      secondHexDisplay.textContent = secondHex;
+      secondPin.style.background = secondHex;
+      positionSecondPin();
+      return true;
+    }
+
+    function positionAnchorPin() {
+      const rect = storyCanvas.getBoundingClientRect();
+      anchorPin.style.left = anchorNormX * rect.width + "px";
+      anchorPin.style.top = anchorNormY * rect.height + "px";
+    }
+
+    function positionSecondPin() {
+      const rect = storyCanvas.getBoundingClientRect();
+      secondPin.style.left = secondNormX * rect.width + "px";
+      secondPin.style.top = secondNormY * rect.height + "px";
+    }
+
+    function lockAnchorAt(nx, ny) {
+      if (!setAnchorFromNorm(nx, ny)) return;
+      anchorLocked = true;
+      anchorPin.style.display = "block";
+      buildBtn.disabled = true;
+      stepHint.textContent = "Now pick something that catches your eye—a detail, a shadow, a second moment.";
+    }
+
+    function lockSecondAt(nx, ny) {
+      if (!setSecondFromNorm(nx, ny)) return false;
+      secondLocked = true;
+      secondPin.style.display = "block";
+      secondChip.hidden = false;
+      buildBtn.disabled = false;
+      stepHint.textContent = "Both colors are set. Drag either dot to fine tune, then build your color story.";
+      return true;
+    }
+
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showError("Please choose an image file.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 820;
+          const maxH = 560;
+          const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+          imgW = Math.max(Math.round(img.width * scale), 1);
+          imgH = Math.max(Math.round(img.height * scale), 1);
+          storyCanvas.width = imgW;
+          storyCanvas.height = imgH;
+          ctx.drawImage(img, 0, 0, imgW, imgH);
+          canvasWrap.hidden = false;
+          resetBtn.hidden = false;
+          anchorLocked = false;
+          secondLocked = false;
+          anchorHex = null;
+          secondHex = null;
+          buildBtn.disabled = true;
+          anchorPin.style.display = "none";
+          secondPin.style.display = "none";
+          results.hidden = true;
+          heroChipRow.hidden = true;
+          secondChip.hidden = true;
+          stepHint.textContent = "Move across the image to preview color, then click to pick your main color.";
+          clearError();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function canvasToNorm(clientX, clientY) {
+      const rect = storyCanvas.getBoundingClientRect();
+      const nx = (clientX - rect.left) / rect.width;
+      const ny = (clientY - rect.top) / rect.height;
+      return { nx, ny };
+    }
+
+    storyCanvas.addEventListener("mousemove", (e) => {
+      if (!imgW) return;
+      const { nx, ny } = canvasToNorm(e.clientX, e.clientY);
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) {
+        cursorPreview.classList.remove("visible");
+        return;
+      }
+      const hex = samplePixel(nx, ny);
+      cursorPreview.style.background = hex;
+      cursorPreview.style.left = e.clientX + "px";
+      cursorPreview.style.top = e.clientY + "px";
+      cursorPreview.classList.add("visible");
+
+      if (dragging && dragTarget === "anchor" && anchorLocked) {
+        setAnchorFromNorm(nx, ny);
+      } else if (dragging && dragTarget === "second" && secondLocked) {
+        setSecondFromNorm(nx, ny);
+      }
+    });
+
+    storyCanvas.addEventListener("mouseleave", () => {
+      cursorPreview.classList.remove("visible");
+    });
+
+    storyCanvas.addEventListener("click", (e) => {
+      if (!imgW || dragging) return;
+      const { nx, ny } = canvasToNorm(e.clientX, e.clientY);
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+      if (secondLocked) return;
+      if (!anchorLocked) {
+        lockAnchorAt(nx, ny);
+        heroChipRow.hidden = false;
+      } else {
+        lockSecondAt(nx, ny);
+      }
+    });
+
+    anchorPin.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      dragTarget = "anchor";
+    });
+
+    secondPin.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      dragTarget = "second";
+    });
+
+    window.addEventListener("mouseup", () => {
+      dragging = false;
+      dragTarget = null;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging || !imgW) return;
+      const { nx, ny } = canvasToNorm(e.clientX, e.clientY);
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+      if (dragTarget === "anchor" && anchorLocked) setAnchorFromNorm(nx, ny);
+      else if (dragTarget === "second" && secondLocked) setSecondFromNorm(nx, ny);
+    });
+
+    storyCanvas.addEventListener("touchstart", (e) => {
+      if (!imgW) return;
+      const t = e.touches[0];
+      const { nx, ny } = canvasToNorm(t.clientX, t.clientY);
+      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1) {
+        const hex = samplePixel(nx, ny);
+        cursorPreview.style.background = hex;
+        cursorPreview.style.left = t.clientX + "px";
+        cursorPreview.style.top = t.clientY + "px";
+        cursorPreview.classList.add("visible");
+      }
+    }, { passive: true });
+
+    storyCanvas.addEventListener("touchmove", (e) => {
+      if (!imgW) return;
+      const t = e.touches[0];
+      if (!t) return;
+      const { nx, ny } = canvasToNorm(t.clientX, t.clientY);
+      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1) {
+        const hex = samplePixel(nx, ny);
+        cursorPreview.style.background = hex;
+        cursorPreview.style.left = t.clientX + "px";
+        cursorPreview.style.top = t.clientY + "px";
+      }
+    }, { passive: true });
+
+    storyCanvas.addEventListener("touchend", (e) => {
+      if (!imgW) return;
+      const t = e.changedTouches[0];
+      const { nx, ny } = canvasToNorm(t.clientX, t.clientY);
+      if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 && !secondLocked) {
+        if (!anchorLocked) {
+          lockAnchorAt(nx, ny);
+          heroChipRow.hidden = false;
+        } else {
+          lockSecondAt(nx, ny);
+        }
+      }
+      cursorPreview.classList.remove("visible");
+    });
+
+    anchorPin.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      dragging = true;
+      dragTarget = "anchor";
+    }, { passive: false });
+
+    secondPin.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      dragging = true;
+      dragTarget = "second";
+    }, { passive: false });
+
+    window.addEventListener("touchend", () => {
+      dragging = false;
+      dragTarget = null;
+    });
+
+    window.addEventListener("touchmove", (e) => {
+      if (!dragging || !imgW) return;
+      const t = e.touches[0];
+      if (!t) return;
+      const { nx, ny } = canvasToNorm(t.clientX, t.clientY);
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+      if (dragTarget === "anchor" && anchorLocked) {
+        e.preventDefault();
+        setAnchorFromNorm(nx, ny);
+      } else if (dragTarget === "second" && secondLocked) {
+        e.preventDefault();
+        setSecondFromNorm(nx, ny);
+      }
+    }, { passive: false });
+
+    imageInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) loadImageFile(f);
+    });
+
+    ["dragover", "dragenter"].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        if (ev === "drop") {
+          const f = e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) loadImageFile(f);
+        }
+        dropZone.classList.remove("drag-over");
+      });
+    });
+
+    dropZone.addEventListener("click", () => imageInput.click());
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        imageInput.click();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      clearPaintMatchCache();
+      canvasWrap.hidden = true;
+      resetBtn.hidden = true;
+      imageInput.value = "";
+      anchorLocked = false;
+      secondLocked = false;
+      anchorHex = null;
+      secondHex = null;
+      buildBtn.disabled = true;
+      anchorPin.style.display = "none";
+      secondPin.style.display = "none";
+      heroChipRow.hidden = true;
+      secondChip.hidden = true;
+      results.hidden = true;
+      imgW = 0;
+      if (classificationLine) classificationLine.textContent = "";
+      stepHint.textContent = "Start by uploading a photograph. Move your cursor over the image to preview color.";
+    });
+
+    async function ensurePaintBooks() {
+      if (!paintBooksLoaded) {
+        paintBooksLoaded = Promise.all(["bm", "sw", "fb"].map(loadPaintBook)).then((lists) => ({
+          bm: lists[0],
+          sw: lists[1],
+          fb: lists[2]
+        }));
+      }
+      return paintBooksLoaded;
+    }
+
+    function renderResults(derived, hsl, family, cls) {
+      storyLede.textContent = STORY_LEDE_COPY;
+      if (classificationLine) classificationLine.textContent = cls.styleLabel || "";
+      roleGrid.innerHTML = "";
+
+      const roles = [
+        { key: "anchor", label: "Anchor", hex: derived.anchor },
+        { key: "second", label: "Second note", hex: derived.second },
+        { key: "complement", label: "Complement", hex: derived.complement },
+        { key: "neutral", label: "Grounding neutral", hex: derived.neutral },
+        { key: "trim", label: "Trim", hex: derived.trim }
+      ];
+
+      const frag = document.createDocumentFragment();
+      for (const r of roles) {
+        const card = document.createElement("article");
+        card.className = "role-card";
+        card.style.setProperty("--role", r.hex);
+        card.dataset.hex = r.hex;
+        card.dataset.paletteRole = r.key;
+        const usage = usageGuidanceLine(r.key, family);
+        const roleUpper = EXPORT_BOARD_ROLES[r.key] || r.label.toUpperCase();
+        card.innerHTML = `
+          <div class="role-swatch" role="img" aria-label="Color ${r.hex}"></div>
+          <div class="role-body">
+            <div class="role-spec-stack">
+              <div class="role-export-label">${roleUpper}</div>
+              <div class="role-paint-name" data-paint-name-for="${r.key}">Loading…</div>
+              <div class="paint-block" data-paint-for="${r.key}">
+                <button type="button" class="paint-spec-line" data-paint-spec-for="${r.key}">Loading…</button>
+              </div>
+            </div>
+            <p class="role-usage">${usage}</p>
+          </div>
+        `;
+        frag.appendChild(card);
+      }
+      roleGrid.appendChild(frag);
+      results.hidden = false;
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    buildBtn.addEventListener("click", async () => {
+      if (!anchorHex || !secondHex) return;
+      clearError();
+      buildBtn.disabled = true;
+      buildBtn.textContent = "Building…";
+
+      const rgbA = hexToRgb(anchorHex);
+      const hslA = rgbToHsl(rgbA.r, rgbA.g, rgbA.b);
+      const rgbS = hexToRgb(secondHex);
+      const hslS = rgbToHsl(rgbS.r, rgbS.g, rgbS.b);
+      const family = hueFamily(hslA.h);
+      const cls = classifyAnchor(hslA, anchorHex);
+      const derived = buildRefinedPalette(hslA, anchorHex, hslS, secondHex, cls);
+      renderResults(derived, hslA, family, cls);
+
+      try {
+        const books = await ensurePaintBooks();
+        const keys = ["anchor", "second", "complement", "neutral", "trim"];
+        const hexByKey = {
+          anchor: derived.anchor,
+          second: derived.second,
+          complement: derived.complement,
+          neutral: derived.neutral,
+          trim: derived.trim
+        };
+
+        for (const k of keys) {
+          const h = hexByKey[k];
+          const nameEl = roleGrid.querySelector(`[data-paint-name-for="${k}"]`);
+          const specBtn = roleGrid.querySelector(`[data-paint-spec-for="${k}"]`);
+          const best = pickSingleBestPaintCached(h, books);
+          const line = best && validatePaintCatalogEntryComplete(best) ? formatPaintSpecificationLine(best) : "";
+          if (nameEl) {
+            nameEl.textContent =
+              best && validatePaintCatalogEntryComplete(best) ? best.officialName.trim() : "—";
+          }
+          if (specBtn) {
+            if (line) {
+              specBtn.textContent = line;
+              specBtn.disabled = false;
+              specBtn.setAttribute("aria-label", `Copy paint specification: ${line}`);
+              specBtn.onclick = () => copyText(line);
+            } else {
+              specBtn.textContent = "No complete paint match in catalog";
+              specBtn.disabled = true;
+              specBtn.removeAttribute("aria-label");
+              specBtn.onclick = null;
+            }
+          }
+        }
+      } catch (err) {
+        showError("We could not load paint libraries. Check your connection and try again.");
+        roleGrid.querySelectorAll("[data-paint-name-for]").forEach((el) => {
+          el.textContent = "—";
+        });
+        roleGrid.querySelectorAll("[data-paint-spec-for]").forEach((el) => {
+          el.textContent = "Paint libraries unavailable";
+          el.disabled = true;
+        });
+      } finally {
+        buildBtn.disabled = false;
+        buildBtn.textContent = "Build My Color Story";
+      }
+    });
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (anchorLocked) positionAnchorPin();
+      if (secondLocked) positionSecondPin();
+    });
+
+    /** Export layout: explicit neutrals (sRGB hex) — do not substitute UI or warm off-whites. */
+    const EXPORT_PAGE_BG = "#F7F7F5";
+    const EXPORT_CARD_FILL = "#FFFFFF";
+    const EXPORT_CARD_BORDER = "#E6E8EA";
+
+    const BRAND2025 = {
+      inkwell: "#2C3340",
+      slateHarbour: "#5B7080",
+      duskTide: "#7C9BAD",
+      overcastBay: "#A3B8C2",
+      dustyWisteria: "#AD9FAE",
+      agedStone: "#B8AFA6",
+      seaVault: "#475B62",
+      celeryWit: "#C8CC6A"
+    };
+
+    function exportRelativeLuminance(hex) {
+      const rgb = hexToRgb(hex);
+      if (!rgb) return 0.5;
+      const lin = (c) => {
+        const x = c / 255;
+        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+      };
+      const r = lin(rgb.r);
+      const g = lin(rgb.g);
+      const b = lin(rgb.b);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function exportSwatchNeedsBorder(hex) {
+      return exportRelativeLuminance(hex) > 0.78;
+    }
+
+    function exportWrapLines(ctx, text, maxW) {
+      const words = String(text).split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+        if (ctx.measureText(test).width > maxW && line) {
+          lines.push(line.trim());
+          line = words[i] + " ";
+        } else {
+          line = test;
+        }
+      }
+      if (line.trim()) lines.push(line.trim());
+      return lines.length ? lines : [""];
+    }
+
+    function exportFitNameLines(ctx, text, maxW, basePx) {
+      let size = basePx;
+      let lines = [];
+      for (let attempt = 0; attempt < 5; attempt++) {
+        ctx.font = `300 ${size}px "Tenor Sans", system-ui, sans-serif`;
+        lines = exportWrapLines(ctx, text, maxW);
+        const ok = lines.every((ln) => ctx.measureText(ln).width <= maxW + 0.5);
+        if (ok && lines.length <= 3) return { lines, size };
+        size -= 0.75;
+      }
+      ctx.font = `300 ${size}px "Tenor Sans", system-ui, sans-serif`;
+      return { lines: exportWrapLines(ctx, text, maxW), size };
+    }
+
+    function exportFitSpecLines(ctx, text, maxW, basePx) {
+      let size = basePx;
+      let lines = [];
+      for (let attempt = 0; attempt < 7; attempt++) {
+        ctx.font = `300 ${size}px "Tenor Sans", system-ui, sans-serif`;
+        lines = exportWrapLines(ctx, text, maxW);
+        const ok = lines.every((ln) => ctx.measureText(ln).width <= maxW + 0.5);
+        if (ok && lines.length <= 5) return { lines, size };
+        size -= 0.45;
+      }
+      ctx.font = `300 ${size}px "Tenor Sans", system-ui, sans-serif`;
+      return { lines: exportWrapLines(ctx, text, maxW), size };
+    }
+
+    function exportValidateBoardLayout(W, pad, swatchS, gap) {
+      const inner = W - 2 * pad;
+      const used = 5 * swatchS + 4 * gap;
+      if (swatchS < 48) return false;
+      if (gap < 12) return false;
+      if (Math.abs(used - inner) > 1.5) return false;
+      return true;
+    }
+
+    downloadBtn.addEventListener("click", async () => {
+      if (!anchorHex || !secondHex || roleGrid.children.length === 0) return;
+      await document.fonts.ready.catch(() => {});
+
+      const W = 1400;
+      const pad = 100;
+      const marginBottom = 108;
+      const gapSwatches = 28;
+      const gapTitleToSwatches = 64;
+      const gapSwatchToLabels = 36;
+      const inner = W - 2 * pad;
+      const gapCount = 4;
+      const swatchS = (inner - gapSwatches * gapCount) / 5;
+
+      const titleTop = pad;
+      const titleLine1 = titleTop;
+      const titleLine2 = titleLine1 + 34;
+      const dividerY = titleLine2 + 24;
+      const subtitleY = dividerY + 16;
+      const titleBlockEnd = subtitleY + 26;
+      const swatchY = titleBlockEnd + gapTitleToSwatches;
+      const labelY0 = swatchY + swatchS + gapSwatchToLabels;
+
+      const roleKeys = ["anchor", "second", "complement", "neutral", "trim"];
+      const cards = Array.from(roleGrid.querySelectorAll(".role-card"));
+      const byKey = Object.fromEntries(
+        cards.map((el) => [el.dataset.paletteRole || "", el]).filter((x) => x[0])
+      );
+      roleKeys.forEach((k, i) => {
+        if (!byKey[k] && cards[i]) byKey[k] = cards[i];
+      });
+
+      const colW = swatchS;
+      const maxText = colW - 10;
+
+      if (!exportValidateBoardLayout(W, pad, swatchS, gapSwatches)) {
+        showError("Could not compose the palette board. Try again.");
+        return;
+      }
+
+      let books;
+      try {
+        books = await ensurePaintBooks();
+      } catch (e) {
+        showError("Could not load paint libraries for export. Check your connection and try again.");
+        return;
+      }
+
+      const measure = document.createElement("canvas").getContext("2d");
+      if (!measure) return;
+
+      const columns = [];
+      for (const key of roleKeys) {
+        const card = byKey[key];
+        if (!card) {
+          showError("Could not compose the palette board. Try again.");
+          return;
+        }
+        let hex = card.dataset.hex || "";
+        const norm = normalizeHex(hex);
+        if (norm) hex = norm;
+        const entry = pickSingleBestPaintComplete(hex, books);
+        if (!validatePaintCatalogEntryComplete(entry)) {
+          showError("Could not complete paint specifications for export. Try building your palette again.");
+          return;
+        }
+        const specLine = formatPaintSpecificationLine(entry);
+        if (!specLine) {
+          showError("Could not complete paint specifications for export. Try building your palette again.");
+          return;
+        }
+        const paintName = entry.officialName.trim();
+        const roleLine = EXPORT_BOARD_ROLES[key] || key.toUpperCase();
+        const nameFit = exportFitNameLines(measure, paintName, maxText, 12);
+        const specFit = exportFitSpecLines(measure, specLine, maxText, 7.5);
+        const roleBlockH = 12 + 19;
+        const nameBlockH = nameFit.lines.length * (nameFit.size + 6);
+        const gapNameSpec = 10;
+        const specBlockH = specFit.lines.length * (specFit.size + 5);
+        const columnBottom = labelY0 + roleBlockH + nameBlockH + gapNameSpec + specBlockH;
+        columns.push({
+          key,
+          hex,
+          roleLine,
+          paintName,
+          specLine,
+          nameFit,
+          specFit,
+          columnBottom
+        });
+      }
+
+      const contentBottom = Math.max(...columns.map((c) => c.columnBottom));
+      const h = contentBottom + marginBottom + 56;
+
+      const c = document.createElement("canvas");
+      c.width = W * 2;
+      c.height = h * 2;
+      let ctx = null;
+      try {
+        ctx = c.getContext("2d", { colorSpace: "srgb" });
+      } catch (_) {}
+      if (!ctx) ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.scale(2, 2);
+
+      ctx.fillStyle = EXPORT_PAGE_BG;
+      ctx.fillRect(0, 0, W, h);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+
+      ctx.fillStyle = BRAND2025.inkwell;
+      ctx.font = 'italic 300 27px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("Knotts & Co.", W / 2, titleLine1);
+
+      ctx.fillStyle = BRAND2025.slateHarbour;
+      ctx.font = '300 11px "Tenor Sans", system-ui, sans-serif';
+      ctx.letterSpacing = "0.2em";
+      ctx.fillText("interiors", W / 2, titleLine2);
+      ctx.letterSpacing = "0";
+
+      ctx.strokeStyle = BRAND2025.overcastBay;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 76, dividerY);
+      ctx.lineTo(W / 2 + 76, dividerY);
+      ctx.stroke();
+
+      ctx.font = '300 9px "Tenor Sans", system-ui, sans-serif';
+      ctx.fillStyle = BRAND2025.slateHarbour;
+      ctx.letterSpacing = "0.26em";
+      ctx.fillText("COLOR PALETTE", W / 2, subtitleY);
+      ctx.letterSpacing = "0";
+
+      const swatchInset = 1;
+
+      columns.forEach((col, i) => {
+        const { hex, roleLine, nameFit, specFit } = col;
+        const x = pad + i * (swatchS + gapSwatches);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.04)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = EXPORT_CARD_FILL;
+        ctx.fillRect(x, swatchY, swatchS, swatchS);
+        ctx.restore();
+
+        ctx.strokeStyle = EXPORT_CARD_BORDER;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, swatchY + 0.5, swatchS - 1, swatchS - 1);
+
+        const ix = x + swatchInset;
+        const iy = swatchY + swatchInset;
+        const iw = swatchS - 2 * swatchInset;
+        const ih = swatchS - 2 * swatchInset;
+        ctx.fillStyle = hex;
+        ctx.globalAlpha = 1;
+        ctx.fillRect(ix, iy, iw, ih);
+
+        if (exportSwatchNeedsBorder(hex)) {
+          ctx.strokeStyle = BRAND2025.overcastBay;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(ix + 0.5, iy + 0.5, iw - 1, ih - 1);
+        }
+
+        const cx = x + swatchS / 2;
+        let y = labelY0;
+        ctx.textAlign = "center";
+        ctx.font = '300 9px "Tenor Sans", system-ui, sans-serif';
+        ctx.fillStyle = BRAND2025.slateHarbour;
+        ctx.letterSpacing = "0.1em";
+        ctx.fillText(roleLine, cx, y);
+        ctx.letterSpacing = "0";
+        y += 19;
+
+        ctx.font = `300 ${nameFit.size}px "Tenor Sans", system-ui, sans-serif`;
+        ctx.fillStyle = BRAND2025.inkwell;
+        nameFit.lines.forEach((ln) => {
+          ctx.fillText(ln, cx, y);
+          y += Math.round(nameFit.size + 6);
+        });
+
+        y += 10;
+
+        ctx.font = `300 ${specFit.size}px "Tenor Sans", system-ui, sans-serif`;
+        ctx.fillStyle = BRAND2025.slateHarbour;
+        specFit.lines.forEach((ln) => {
+          ctx.fillText(ln, cx, y);
+          y += Math.round(specFit.size + 5);
+        });
+      });
+
+      ctx.textAlign = "center";
+      ctx.font = '300 10px "Tenor Sans", system-ui, sans-serif';
+      ctx.fillStyle = BRAND2025.slateHarbour;
+      ctx.fillText("Rooted in tradition, designed with joy.", W / 2, h - 44);
+
+      function triggerDownload(href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = "knotts-co-color-palette.png";
+        a.rel = "noopener";
+        a.style.position = "fixed";
+        a.style.left = "-9999px";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      try {
+        c.toBlob(
+          (blob) => {
+            if (blob && blob.size > 0) {
+              const url = URL.createObjectURL(blob);
+              triggerDownload(url);
+              window.setTimeout(() => URL.revokeObjectURL(url), 2500);
+              return;
+            }
+            triggerDownload(c.toDataURL("image/png"));
+          },
+          "image/png",
+          1
+        );
+      } catch (err) {
+        try {
+          triggerDownload(c.toDataURL("image/png"));
+        } catch (err2) {
+          showError("Could not create the image file. Try a different browser or save this page from the preview if your browser blocks downloads.");
+        }
+      }
+    });
+  </script>
+</body>
+</html>
